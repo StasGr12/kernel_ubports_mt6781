@@ -1426,30 +1426,30 @@ static int binder_inc_node_nilocked(struct binder_node *node, int strong,
 			node->internal_strong_refs++;
 		} else
 			node->local_strong_refs++;
-		if (!node->has_strong_ref && target_list) {
-			struct binder_thread *thread = container_of(target_list,
+		if (!node->has_strong_ref && list) {
+			struct binder_thread *thread = container_of(list,
 						    struct binder_thread, todo);
 			binder_dequeue_work_ilocked(&node->work);
-			BUG_ON(&thread->todo != target_list);
+			BUG_ON(&thread->todo != list);
 			binder_enqueue_deferred_thread_work_ilocked(thread,
 								   &node->work);
 		}
 	} else {
 		if (!internal)
 			node->local_weak_refs++;
-		if (!node->has_weak_ref && target_list && list_empty(&node->work.entry))
-			binder_enqueue_work_ilocked(&node->work, target_list);
+		if (!node->has_weak_ref && list && list_empty(&node->work.entry))
+			binder_enqueue_work_ilocked(&node->work, list);
 	}
 	return 0;
 }
 
 static int binder_inc_node(struct binder_node *node, int strong, int internal,
-			   struct list_head *target_list)
+			   struct list_head *list)
 {
 	int ret;
 
 	binder_node_inner_lock(node);
-	ret = binder_inc_node_nilocked(node, strong, internal, target_list);
+	ret = binder_inc_node_nilocked(node, strong, internal, list);
 	binder_node_inner_unlock(node);
 
 	return ret;
@@ -3259,7 +3259,7 @@ static void binder_transaction(struct binder_proc *proc,
 		t->priority = target_proc->default_priority;
 	}
 
-	if (target_node && target_) {
+	if (target_node && target_node->txn_security_ctx) {
 		u32 secid;
 		size_t added_size;
 
